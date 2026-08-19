@@ -251,7 +251,6 @@ class Fileio(object):
 
         try:
             resp = requests.get(self.url + key, headers=headers)
-            filename = re.search('filename=([^;]+);?', resp.headers['content-disposition']).group(1)
 
             if not filepath:
                 return {
@@ -261,7 +260,13 @@ class Fileio(object):
                     'content': resp.content
                 }
             else:
-                filename = os.path.join(os.path.dirname(filepath), filename) if os.path.isdir(filepath) else filepath
+                if os.path.isdir(filepath):
+                    content_disposition = resp.headers.get('content-disposition', '')
+                    match = re.search(r'filename=([^;]+)', content_disposition)
+                    filename = match.group(1).strip().strip('"') if match else key
+                    filename = os.path.join(os.path.dirname(filepath), filename)
+                else:
+                    filename = filepath
                 with open(filename, 'wb') as f:
                     f.write(resp.content)
                 return {
